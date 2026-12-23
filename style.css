@@ -21,13 +21,13 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at center, #121826 0%, #090c12 100%);
+  background: radial-gradient(circle at center, #231912 0%, #100b08 100%);
 }
 
 #game-canvas {
   display: block;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
-  border: 1px solid #1f293d;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+  border: 2px solid #3a291a;
   border-radius: 4px;
-  background-color: #0e131d;
+  background-color: #e8d8b5;
 }
