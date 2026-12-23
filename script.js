@@ -1,206 +1,101 @@
 (() => {
-  const SVG_NS = "http://www.w3.org/2000/svg";
+  const canvas = document.getElementById("game-canvas");
+  const ctx = canvas.getContext("2d");
 
-  // DOM Elements
-  const timeDisplay = document.getElementById("time-display");
-  const startPauseBtn = document.getElementById("start-pause-btn");
-  const lapBtn = document.getElementById("lap-btn");
-  const resetBtn = document.getElementById("reset-btn");
-  const lapsBody = document.getElementById("laps-body");
-  const lapCount = document.getElementById("lap-count");
+  // Logical 2D game resolution (16:9 HD)
+  const GAME_WIDTH = 1280;
+  const GAME_HEIGHT = 720;
 
-  const secondHand = document.getElementById("second-hand");
-  const minuteHand = document.getElementById("minute-hand");
-  const tenthHand = document.getElementById("tenth-hand");
-
-  // State
-  let isRunning = false;
-  let startTime = 0;
-  let elapsedBeforePause = 0;
-  let animationFrameId = null;
-  let laps = [];
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
   /**
-   * Build radial tick marks for an SVG dial group.
+   * Resize the canvas display size to fit the viewport while preserving
+   * the 16:9 aspect ratio, and scale the backing store by devicePixelRatio.
    */
-  function buildTicks(containerId, count, radius, majorEvery, majorLen, minorLen) {
-    const group = document.getElementById(containerId);
-    if (!group) return;
+  function resizeCanvas() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    for (let i = 0; i < count; i++) {
-      const angle = (i / count) * 360;
-      const isMajor = i % majorEvery === 0;
-      const len = isMajor ? majorLen : minorLen;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const targetAspect = GAME_WIDTH / GAME_HEIGHT;
+    const viewportAspect = vw / vh;
 
-      const line = document.createElementNS(SVG_NS, "line");
-      line.setAttribute("x1", "0");
-      line.setAttribute("y1", String(-radius));
-      line.setAttribute("x2", "0");
-      line.setAttribute("y2", String(-(radius - len)));
-      line.setAttribute("stroke", isMajor ? "#e5e9f0" : "#4b5873");
-      line.setAttribute("stroke-width", isMajor ? "2" : "1");
-      line.setAttribute("stroke-linecap", "round");
-      line.setAttribute(
-        "transform",
-        containerId === "main-ticks"
-          ? `translate(200, 200) rotate(${angle})`
-          : `rotate(${angle})`
-      );
-      group.appendChild(line);
-    }
-  }
+    let displayWidth;
+    let displayHeight;
 
-  /**
-   * Format milliseconds into HH:MM:SS.cc
-   */
-  function formatTime(ms) {
-    const totalCentiseconds = Math.floor(ms / 10);
-    const centiseconds = totalCentiseconds % 100;
-    const totalSeconds = Math.floor(totalCentiseconds / 100);
-    const seconds = totalSeconds % 60;
-    const totalMinutes = Math.floor(totalSeconds / 60);
-    const minutes = totalMinutes % 60;
-    const hours = Math.floor(totalMinutes / 60);
-
-    const pad = (n) => String(n).padStart(2, "0");
-    return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}.${pad(centiseconds)}`;
-  }
-
-  function getCurrentElapsed() {
-    if (!isRunning) return elapsedBeforePause;
-    return elapsedBeforePause + (performance.now() - startTime);
-  }
-
-  function updateDisplay(ms) {
-    timeDisplay.textContent = formatTime(ms);
-
-    const totalSeconds = ms / 1000;
-    const secondAngle = (totalSeconds % 60) * 6;
-    const minuteAngle = ((totalSeconds / 60) % 60) * 6;
-    const tenthAngle = ((ms % 1000) / 100) * 36;
-
-    secondHand.setAttribute("transform", `translate(200, 200) rotate(${secondAngle})`);
-    minuteHand.setAttribute("transform", `rotate(${minuteAngle})`);
-    tenthHand.setAttribute("transform", `rotate(${tenthAngle})`);
-  }
-
-  function tick() {
-    updateDisplay(getCurrentElapsed());
-    if (isRunning) {
-      animationFrameId = requestAnimationFrame(tick);
-    }
-  }
-
-  function updateButtons() {
-    startPauseBtn.textContent = isRunning ? "Pause" : elapsedBeforePause > 0 ? "Resume" : "Start";
-    startPauseBtn.classList.toggle("is-running", isRunning);
-    lapBtn.disabled = !isRunning;
-    resetBtn.disabled = isRunning || elapsedBeforePause === 0;
-  }
-
-  function startPause() {
-    if (isRunning) {
-      elapsedBeforePause = getCurrentElapsed();
-      isRunning = false;
-      cancelAnimationFrame(animationFrameId);
-      updateDisplay(elapsedBeforePause);
+    if (viewportAspect > targetAspect) {
+      displayHeight = vh;
+      displayWidth = vh * targetAspect;
     } else {
-      startTime = performance.now();
-      isRunning = true;
-      animationFrameId = requestAnimationFrame(tick);
+      displayWidth = vw;
+      displayHeight = vw / targetAspect;
     }
-    updateButtons();
+
+    canvas.style.width = `${Math.floor(displayWidth)}px`;
+    canvas.style.height = `${Math.floor(displayHeight)}px`;
+
+    canvas.width = Math.floor(GAME_WIDTH * dpr);
+    canvas.height = Math.floor(GAME_HEIGHT * dpr);
   }
 
-  function recordLap() {
-    if (!isRunning) return;
-    const total = getCurrentElapsed();
-    const previousTotal = laps.length > 0 ? laps[laps.length - 1].total : 0;
-    const split = total - previousTotal;
+  let lastTime = 0;
 
-    laps.push({
-      number: laps.length + 1,
-      split,
-      total,
-    });
-
-    renderLaps();
+  function update(dt) {
+    // Game state updates will go here
   }
 
-  function reset() {
-    if (isRunning) return;
-    elapsedBeforePause = 0;
-    laps = [];
-    updateDisplay(0);
-    renderLaps();
-    updateButtons();
+  function render() {
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    // Clear logical frame
+    ctx.fillStyle = "#0e131d";
+    ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+    // Subtle reference grid & title
+    ctx.strokeStyle = "rgba(212, 175, 55, 0.08)";
+    ctx.lineWidth = 1;
+    const gridSize = 64;
+    for (let x = 0; x <= GAME_WIDTH; x += gridSize) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, GAME_HEIGHT);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= GAME_HEIGHT; y += gridSize) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(GAME_WIDTH, y);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = "#d4af37";
+    ctx.font = "600 28px Inter, Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("CHRONICLE CHRONOGRAPH", GAME_WIDTH / 2, GAME_HEIGHT / 2 - 14);
+
+    ctx.fillStyle = "#8f9bb3";
+    ctx.font = "400 16px Inter, Segoe UI, sans-serif";
+    ctx.fillText(`${GAME_WIDTH} × ${GAME_HEIGHT} · Ready`, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 20);
+
+    ctx.restore();
   }
 
-  function renderLaps() {
-    lapCount.textContent = `${laps.length} ${laps.length === 1 ? "lap" : "laps"}`;
+  function gameLoop(timestamp) {
+    const dt = Math.min((timestamp - lastTime) / 1000, 0.1);
+    lastTime = timestamp;
 
-    if (laps.length === 0) {
-      lapsBody.innerHTML = `
-        <tr class="empty-row">
-          <td colspan="3">Press Start and record a lap to track splits.</td>
-        </tr>
-      `;
-      return;
-    }
+    update(dt);
+    render();
 
-    let fastestSplit = Infinity;
-    let slowestSplit = -Infinity;
-
-    if (laps.length >= 2) {
-      for (const lap of laps) {
-        if (lap.split < fastestSplit) fastestSplit = lap.split;
-        if (lap.split > slowestSplit) slowestSplit = lap.split;
-      }
-    }
-
-    // Show newest laps at the top
-    const rows = [...laps].reverse().map((lap) => {
-      let rowClass = "";
-      if (laps.length >= 2) {
-        if (lap.split === fastestSplit) rowClass = "lap-fastest";
-        else if (lap.split === slowestSplit) rowClass = "lap-slowest";
-      }
-
-      return `
-        <tr class="${rowClass}">
-          <td>#${lap.number}</td>
-          <td>${formatTime(lap.split)}</td>
-          <td>${formatTime(lap.total)}</td>
-        </tr>
-      `;
-    });
-
-    lapsBody.innerHTML = rows.join("");
+    requestAnimationFrame(gameLoop);
   }
 
-  // Event Listeners
-  startPauseBtn.addEventListener("click", startPause);
-  lapBtn.addEventListener("click", recordLap);
-  resetBtn.addEventListener("click", reset);
-
-  document.addEventListener("keydown", (event) => {
-    if (event.target.tagName === "INPUT" || event.target.tagName === "TEXTAREA") {
-      return;
-    }
-    if (event.code === "Space") {
-      event.preventDefault();
-      startPause();
-    } else if (event.key === "l" || event.key === "L") {
-      recordLap();
-    } else if (event.key === "r" || event.key === "R") {
-      reset();
-    }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+  requestAnimationFrame((ts) => {
+    lastTime = ts;
+    requestAnimationFrame(gameLoop);
   });
-
-  // Initialize dial ticks and display
-  buildTicks("main-ticks", 60, 174, 5, 14, 7);
-  buildTicks("minute-ticks", 60, 42, 5, 7, 3);
-  buildTicks("tenth-ticks", 10, 42, 1, 7, 4);
-  updateDisplay(0);
-  updateButtons();
 })();
